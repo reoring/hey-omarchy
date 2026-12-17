@@ -2,8 +2,14 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ASSETS=(kana-hyper.conf roba-hyper.conf hyper)
-STATES=(.hey-omarchy-kana-hyper .hey-omarchy-roba-hyper .hey-omarchy-hyper)
+# AT keyboard IDs alone are not unique to the GPD. Select the host first.
+builtin_profile=kana-hyper
+if [[ -r /sys/class/dmi/id/product_name && $(< /sys/class/dmi/id/product_name) == G1628-04 ]]; then
+  builtin_profile=gpd
+fi
+CONFIGS=("$builtin_profile.conf" roba-hyper.conf)
+ASSETS=("${CONFIGS[@]}" hyper)
+STATES=(".hey-omarchy-$builtin_profile" .hey-omarchy-roba-hyper .hey-omarchy-hyper)
 DRY_RUN=0
 ROLLBACK=0
 
@@ -177,7 +183,7 @@ if (( ! ROLLBACK )); then
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ ! "$line" =~ ^[[:space:]]*include[[:space:]] ]] || fail "Unexpected nested include in bundled hyper"
   done < "$ROOT/etc/keyd/hyper"
-  for asset in kana-hyper.conf roba-hyper.conf; do
+  for asset in "${CONFIGS[@]}"; do
     while IFS= read -r line || [[ -n "$line" ]]; do
       if [[ "$line" =~ ^[[:space:]]*include[[:space:]] ]]; then
         [[ "$line" =~ ^[[:space:]]*include[[:space:]]+hyper[[:space:]]*$ ]] || fail "Unexpected include in bundled $asset: $line"
@@ -269,6 +275,9 @@ done
 complete=1
 if (( ROLLBACK )); then
   log "keyd bundle rolled back; unowned/user-modified files preserved and keyd service left enabled"
+elif [[ "$builtin_profile" == gpd ]]; then
+  log "keyd ready: GPD semicolon and roBa/moNa2 Right Meta share Hyper (Ctrl+Alt+Super)"
+  log "Insert types semicolon; Shift+Insert types colon; Caps Lock acts as Ctrl"
 else
   log "keyd ready: built-in Right Alt/Kana and roBa/moNa2 Right Meta share Hyper (Ctrl+Alt+Super)"
   log "Kana taps Enter; Henkan taps Backspace / holds Shift; Muhenkan preserves tap / holds Shift (tap <200 ms)"

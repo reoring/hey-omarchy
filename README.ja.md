@@ -31,6 +31,7 @@ Omarchy 管理下のソースは変更しません。`apply.sh` は変更前の�
 | `~/.config/hypr/hey-omarchy.lua` | 入力、透明度・ウィンドウルール、ハードウェア条件 |
 | `~/.config/hypr/hey-omarchy-bindings.lua` | キーバインド。標準の競合キーは明示的に解除 |
 | `/etc/keyd/kana-hyper.conf` | 内蔵キーボード限定の右 Alt Hyper と、かな・変換・無変換・A のタップ／ホールド設定。`hyper` を include |
+| `/etc/keyd/gpd.conf` | GPD G1628-04 では `kana-hyper.conf` の代わりに使用。`;` → Hyper、`Insert` → `;`、`Shift+Insert` → `:`、CapsLock → Ctrl |
 | `/etc/keyd/roba-hyper.conf` | roBa／moNa2 キーボードの完全一致 ID と `rightmeta = layer(hyper)`。`hyper` を include |
 | `/etc/keyd/hyper` | 共通の `[hyper:C-A-M]` レイヤー。追加の Shift でウィンドウ移動 |
 | `~/.config/hypr/hey-omarchy-options.lua` | インストーラーが生成する画面/NVIDIA オプション |
@@ -62,9 +63,11 @@ bash ./apply.sh --dry-run --skip-packages
 bash ./apply.sh --skip-packages
 ```
 
-keyd は必須です。keyd・入力メソッド・DDC の依存パッケージも必要なら `--skip-packages` を外します。`--skip-packages` 使用時は keyd を事前にインストールしてください。`apply.sh` は既存の `setup-keyd.sh` を呼び、`etc/keyd/` の3ファイルを `/etc/keyd/` に一括導入します。セットアップ1回につき対話端末の通常の sudo 昇格を1回使用し、keyd を有効化・起動します。すでに稼働中なら設定を再読み込みします。この処理が成功するまでユーザーの Hyprland 既定設定は変更しません。`--check` と `--dry-run` は認証もホストの変更も行わず、サービスの起動・再読み込みもしません。
+keyd は必須です。keyd・入力メソッド・DDC の依存パッケージも必要なら `--skip-packages` を外します。`--skip-packages` 使用時は keyd を事前にインストールしてください。`apply.sh` は `setup-keyd.sh` を呼び、機種に合う内蔵用設定1つと `roba-hyper.conf`、`hyper` を `/etc/keyd/` に一括導入します。セットアップ1回につき対話端末の通常の sudo 昇格を1回使用し、keyd を有効化・起動します。すでに稼働中なら設定を再読み込みします。この処理が成功するまでユーザーの Hyprland 既定設定は変更しません。`--check` と `--dry-run` は認証もホストの変更も行わず、サービスの起動・再読み込みもしません。
 
-`etc/keyd/kana-hyper.conf` は内蔵キーボード ID `0001:0001:09b4e68d` のみを対象に、`rightalt = layer(hyper)`、`katakanahiragana = overload(hyper, enter)`、`[global] overload_tap_timeout = 200` を使用します。ワイルドカードのフォールバックはありません。`etc/keyd/roba-hyper.conf` は roBa の `k:1d50:615e:c4fd5cd7`／`k:1d50:615e:a41a014e` と、moNa2 の `k:1d50:615e:90998e90`／`k:1d50:615e:534ac1e7` を登録します。これらの外付けキーボードには内蔵用の右 Alt・A→Ctrl リマップを適用しません。別のファームウェアやデバイス名では ID が異なるため、`keyd monitor` で識別してからバンドル側の ID を調整してください。
+GPD G1628-04（archgpd）では `setup-keyd.sh` が内蔵 HAILUCK・AT キーボード用の `gpd.conf` を自動選択します。`;` を押しながら `Q` でワークスペース1、`Space` で一覧を開きます。その他の機種では `0001:0001` 用の `kana-hyper.conf`（右 Alt → Hyper、かなの短押し → Enter、長押し → Hyper）を使用します。
+
+`etc/keyd/roba-hyper.conf` は roBa の `k:1d50:615e:c4fd5cd7`／`k:1d50:615e:a41a014e` と、moNa2 の `k:1d50:615e:90998e90`／`k:1d50:615e:534ac1e7` を登録します。外付けには内蔵用のリマップを適用しません。別のファームウェアやデバイス名では ID が異なるため、`keyd monitor` で識別してからバンドル側の ID を調整してください。
 
 両設定は `include hyper` で `etc/keyd/hyper` を共有します。基本レイヤーは `Ctrl+Alt+Super` を出力し、物理またはリマップ済み Shift を追加すると `Ctrl+Alt+Shift+Super` になり、Hyprland がワークスペースへのウィンドウ移動として直接処理します。roBa／moNa2 のファームウェアは右親指のタップで Enter、ホールドで Right Command（`RIGHT_WIN`、keyd では `rightmeta`）を送ります。ホスト側ではそのホールドだけを Hyper に変換し、左 Super とトラックボール入力は変更しません。roBa の MAC レイヤーの有無にかかわらず同じ `RIGHT_WIN` が出るため、どちらでも適用されます。別のマシンやファームウェアは変更しません。リポジトリへの登録だけでは実機に適用されません。
 

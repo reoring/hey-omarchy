@@ -141,7 +141,7 @@ preflight() {
     fi
   done
 
-  for f in etc/keyd/kana-hyper.conf etc/keyd/roba-hyper.conf etc/keyd/hyper setup-keyd.sh; do
+  for f in etc/keyd/kana-hyper.conf etc/keyd/gpd.conf etc/keyd/roba-hyper.conf etc/keyd/hyper setup-keyd.sh; do
     if [[ -f "$ROOT/$f" ]]; then
       log "ok: $f"
     else

@@ -30,6 +30,7 @@ The legacy `waybar-*` executable names remain JSON status producers used by Quic
 | `~/.config/hypr/hey-omarchy.lua` | Input, opacity/window rules, optional hardware environment |
 | `~/.config/hypr/hey-omarchy-bindings.lua` | Personal keybindings; explicit unbinds override stock shortcuts |
 | `/etc/keyd/kana-hyper.conf` | Built-in keyboard only: Right Alt Hyper plus kana, Henkan, Muhenkan, and A tap/hold mappings; includes `hyper` |
+| `/etc/keyd/gpd.conf` | GPD G1628-04 only, instead of `kana-hyper.conf`: `;` → Hyper, `Insert` → `;`, `Shift+Insert` → `:`, Caps Lock → Ctrl |
 | `/etc/keyd/roba-hyper.conf` | Exact roBa/moNa2 keyboard IDs; maps `rightmeta = layer(hyper)` and includes `hyper` |
 | `/etc/keyd/hyper` | Shared `[hyper:C-A-M]` layer; an additional Shift forms the workspace window-move chord |
 | `~/.config/hypr/hey-omarchy-options.lua` | Generated monitor/NVIDIA install options |
@@ -61,9 +62,11 @@ bash ./apply.sh --dry-run --skip-packages
 bash ./apply.sh --skip-packages
 ```
 
-keyd is required. Omit `--skip-packages` when keyd or the input-method/DDC dependencies still need installing; `--skip-packages` requires keyd to be preinstalled. `apply.sh` calls the existing `setup-keyd.sh` to install all three files from `etc/keyd/` into `/etc/keyd/` as one transaction, using one normal interactive sudo escalation per setup invocation. It enables/starts keyd, reloading its configuration when already active. This setup must succeed before user Hyprland defaults are changed. `--check` and `--dry-run` do not authenticate, change the host, or start/reload services.
+keyd is required. Omit `--skip-packages` when keyd or the input-method/DDC dependencies still need installing; `--skip-packages` requires keyd to be preinstalled. `apply.sh` calls `setup-keyd.sh` to install one built-in keyboard profile, `roba-hyper.conf`, and `hyper` as one transaction, using one normal interactive sudo escalation per setup invocation. It enables/starts keyd, reloading its configuration when already active. This setup must succeed before user Hyprland defaults are changed. `--check` and `--dry-run` do not authenticate, change the host, or start/reload services.
 
-`etc/keyd/kana-hyper.conf` matches only the built-in keyboard ID `0001:0001:09b4e68d`, with `rightalt = layer(hyper)`, `katakanahiragana = overload(hyper, enter)`, and `[global] overload_tap_timeout = 200`; there is no wildcard fallback. `etc/keyd/roba-hyper.conf` registers roBa IDs `k:1d50:615e:c4fd5cd7` / `k:1d50:615e:a41a014e` and moNa2 IDs `k:1d50:615e:90998e90` / `k:1d50:615e:534ac1e7`. These external keyboards do not receive the built-in keyboard's Right Alt or A→Ctrl remaps. Other firmware/device names may produce different IDs: identify the keyboard with `keyd monitor` before adapting the bundle.
+On GPD G1628-04 (archgpd), `setup-keyd.sh` automatically selects `gpd.conf` for the built-in HAILUCK and AT keyboards. Hold `;` and press `Q` for workspace 1, or `Space` for the overview. Other machines use `kana-hyper.conf` for `0001:0001` keyboards (Right Alt → Hyper, Kana tap → Enter / hold → Hyper).
+
+`etc/keyd/roba-hyper.conf` registers roBa IDs `k:1d50:615e:c4fd5cd7` / `k:1d50:615e:a41a014e` and moNa2 IDs `k:1d50:615e:90998e90` / `k:1d50:615e:534ac1e7`. These external keyboards do not receive the built-in remaps. Other firmware/device names may produce different IDs: identify the keyboard with `keyd monitor` before adapting the bundle.
 
 Both configurations use `include hyper` to share `etc/keyd/hyper`. The base layer emits `Ctrl+Alt+Super`; adding physical or remapped Shift emits `Ctrl+Alt+Shift+Super`, which Hyprland binds directly to workspace window moves. roBa/moNa2 firmware emits Enter on right-thumb tap and Right Command (`RIGHT_WIN`, seen by keyd as `rightmeta`) on hold. The host maps only that hold to Hyper; left Super and trackball input are unchanged. The mapping applies with or without roBa's MAC layer because both emit the same `RIGHT_WIN`. It does not change another machine or flash firmware. Registration in this repository alone does not deploy it.
 

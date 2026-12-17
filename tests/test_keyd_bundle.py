@@ -24,6 +24,8 @@ with tempfile.TemporaryDirectory(prefix='hey-keyd-test-') as directory:
     stubs = work / 'bin'
     configs.mkdir()
     stubs.mkdir()
+    product = work / 'product_name'
+    product.write_text('ThinkPad\n')
     # Run the real keyd parser. Only daemon IPC/systemd are replaced: this
     # sandbox deliberately has no access to host services or input devices.
     for name, content in {
@@ -47,6 +49,8 @@ fi
             'bwrap', '--unshare-all', '--ro-bind', '/', '/',
             '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/run',
             '--tmpfs', '/tmp', '--uid', '0', '--gid', '0',
+            '--tmpfs', '/sys',
+            '--ro-bind', str(product), '/sys/class/dmi/id/product_name',
             '--bind', str(configs), '/etc/keyd',
             '--ro-bind', str(stubs), '/tmp/test-bin',
             '--setenv', 'PATH', '/tmp/test-bin:/usr/bin:/bin',
@@ -122,3 +126,21 @@ fi
     assert (configs / 'kana-hyper.conf').read_bytes() == original
     assert not (configs / '.hey-omarchy-kana-hyper').exists()
     print('PASS: legacy kana-only ownership records still roll back')
+
+    # The GPD may already have a standalone remap. Restore it on rollback
+    # without claiming the wildcard config or installing the Kana bindings.
+    reset()
+    product.write_text('G1628-04\n')
+    (configs / 'default.conf').write_text('[ids]\n*\n[main]\ncapslock = layer(control)\n')
+    (configs / 'gpd.conf').write_text('[ids]\n258a:000c:f0dea6ce\n[main]\ninsert = semicolon\n')
+    before = snapshot(configs)
+    run()
+    assert not (configs / 'kana-hyper.conf').exists()
+    assert (configs / 'gpd.conf').read_bytes() == (ROOT / 'etc/keyd/gpd.conf').read_bytes()
+    assert (configs / 'default.conf').read_bytes() == before['default.conf']
+    installed = snapshot(configs)
+    run()
+    assert snapshot(configs) == installed
+    run('--rollback')
+    assert snapshot(configs) == before
+    print('PASS: GPD selects its own keyboard profile and restores the standalone remap')
